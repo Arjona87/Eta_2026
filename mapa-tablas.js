@@ -378,6 +378,9 @@ function actualizarMapaNacional() {
     if (fechaDisplay) {
         fechaDisplay.textContent = formatearFecha(fecha);
     }
+    
+    // Actualizar gráfica de barras debajo del mapa
+    crearGraficaBarrasMapa();
 }
 
 function actualizarNumerosEnMapa() {
@@ -2385,6 +2388,93 @@ async function crearGraficaLineal2026() {
                 x: {
                     title: {
                         display: false
+                    }
+                }
+            }
+        }
+    });
+}
+
+// ===== GRÁFICA DUPLICADA PARA EL MAPA =====
+
+let graficaBarrasMapaInstance = null;
+
+function crearGraficaBarrasMapa() {
+    const canvas = document.getElementById('graficaBarrasMapa');
+    if (!canvas) {
+        console.error('❌ Canvas graficaBarrasMapa no encontrado');
+        return;
+    }
+    
+    const ctx = canvas.getContext('2d');
+    
+    // Destruir gráfica anterior si existe
+    if (graficaBarrasMapaInstance) {
+        graficaBarrasMapaInstance.destroy();
+    }
+    
+    // Obtener datos del mapa nacional para la fecha actual
+    const estadosOrdenados = [...datosNacionales].sort((a, b) => {
+        const acumuladoA = datosAcumulados.find(e => e.estado === a.estado)?.valores[indiceFechaActual] || 0;
+        const acumuladoB = datosAcumulados.find(e => e.estado === b.estado)?.valores[indiceFechaActual] || 0;
+        return acumuladoB - acumuladoA; // Descendente
+    });
+    
+    // Tomar los TOP 12 estados
+    const top12Estados = estadosOrdenados.slice(0, 12);
+    const entidades = top12Estados.map(e => e.estado);
+    const victimas = top12Estados.map(e => e.valores[indiceFechaActual] || 0);
+    
+    // Color azul consistente
+    const colorAzul = '#1a237e';
+    
+    graficaBarrasMapaInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: entidades,
+            datasets: [{
+                label: 'Víctimas',
+                data: victimas,
+                backgroundColor: colorAzul,
+                borderColor: colorAzul,
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                title: {
+                    display: true,
+                    text: 'TOP 12 Estados - Homicidios del Día',
+                    font: { size: 16, weight: 'bold' }
+                },
+                legend: {
+                    display: false
+                },
+                datalabels: {
+                    display: true,
+                    formatter: function(value) {
+                        return value > 0 ? value : '';
+                    },
+                    anchor: 'end',
+                    align: 'top',
+                    color: '#000',
+                    font: { weight: 'bold', size: 14 }
+                }
+            },
+            scales: {
+                x: {
+                    ticks: {
+                        autoSkip: false,
+                        maxRotation: 45,
+                        minRotation: 45
+                    }
+                },
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
                     }
                 }
             }
