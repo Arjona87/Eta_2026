@@ -379,8 +379,8 @@ function actualizarMapaNacional() {
         fechaDisplay.textContent = formatearFecha(fecha);
     }
     
-    // Actualizar gráfica de barras debajo del mapa
-    crearGraficaBarrasMapa();
+    // Actualizar gráfica de barras apiladas debajo del mapa
+    crearGraficaBarrasMapaAcumulado();
 }
 
 function actualizarNumerosEnMapa() {
@@ -2395,50 +2395,68 @@ async function crearGraficaLineal2026() {
     });
 }
 
-// ===== GRÁFICA DUPLICADA PARA EL MAPA =====
 
-let graficaBarrasMapaInstance = null;
 
-function crearGraficaBarrasMapa() {
-    const canvas = document.getElementById('graficaBarrasMapa');
+// ===== GRÁFICA DE BARRAS PARA EL MAPA (ACUMULADO ENERO 2026) =====
+
+let graficaBarrasMapaAcumuladoInstance = null;
+
+async function crearGraficaBarrasMapaAcumulado() {
+    const canvas = document.getElementById('graficaBarrasMapaAcumulado');
     if (!canvas) {
-        console.error('❌ Canvas graficaBarrasMapa no encontrado');
+        console.error('❌ Canvas graficaBarrasMapaAcumulado no encontrado');
+        return;
+    }
+    
+    // Verificar que tengamos datos acumulados
+    if (!datosAcumulados || datosAcumulados.length === 0) {
+        console.error('❌ No hay datos acumulados disponibles');
         return;
     }
     
     const ctx = canvas.getContext('2d');
     
     // Destruir gráfica anterior si existe
-    if (graficaBarrasMapaInstance) {
-        graficaBarrasMapaInstance.destroy();
+    if (graficaBarrasMapaAcumuladoInstance) {
+        graficaBarrasMapaAcumuladoInstance.destroy();
     }
     
-    // Obtener datos del mapa nacional para la fecha actual
-    const estadosOrdenados = [...datosNacionales].sort((a, b) => {
-        const acumuladoA = datosAcumulados.find(e => e.estado === a.estado)?.valores[indiceFechaActual] || 0;
-        const acumuladoB = datosAcumulados.find(e => e.estado === b.estado)?.valores[indiceFechaActual] || 0;
-        return acumuladoB - acumuladoA; // Descendente
-    });
+    // Obtener la fecha actual seleccionada
+    const fechaActual = fechasDisponibles[indiceFechaActual];
+    if (!fechaActual) {
+        console.error('❌ No hay fecha actual seleccionada');
+        return;
+    }
     
-    // Tomar los TOP 12 estados
-    const top12Estados = estadosOrdenados.slice(0, 12);
+    // Obtener TOP 12 estados por acumulado hasta la fecha actual
+    const estadosConAcumulado = datosAcumulados.map(e => ({
+        estado: e.estado,
+        acumuladoTotal: e.valores[indiceFechaActual] || 0,
+        valores: e.valores
+    })).sort((a, b) => b.acumuladoTotal - a.acumuladoTotal);
+    
+    const top12Estados = estadosConAcumulado.slice(0, 12);
     const entidades = top12Estados.map(e => e.estado);
-    const victimas = top12Estados.map(e => e.valores[indiceFechaActual] || 0);
     
-    // Color azul consistente
-    const colorAzul = '#1a237e';
+    // Color para Enero (azul cielo de la paleta invertida)
+    const colorEnero = '#42a5f5';
     
-    graficaBarrasMapaInstance = new Chart(ctx, {
+    // Crear dataset solo para Enero (acumulado hasta la fecha seleccionada)
+    const datosEnero = top12Estados.map(estado => estado.acumuladoTotal);
+    
+    const datasets = [{
+        label: 'Enero',
+        data: datosEnero,
+        backgroundColor: colorEnero,
+        borderColor: colorEnero,
+        borderWidth: 1
+    }];
+    
+    graficaBarrasMapaAcumuladoInstance = new Chart(ctx, {
         type: 'bar',
         data: {
             labels: entidades,
-            datasets: [{
-                label: 'Víctimas',
-                data: victimas,
-                backgroundColor: colorAzul,
-                borderColor: colorAzul,
-                borderWidth: 1
-            }]
+            datasets: datasets
         },
         options: {
             responsive: true,
@@ -2446,11 +2464,20 @@ function crearGraficaBarrasMapa() {
             plugins: {
                 title: {
                     display: true,
-                    text: 'TOP 12 Estados - Homicidios del Día',
+                    text: 'Homicidios Dolosos 2026 - Acumulado',
                     font: { size: 16, weight: 'bold' }
                 },
                 legend: {
-                    display: false
+                    display: true,
+                    position: 'bottom',
+                    labels: {
+                        boxWidth: 12,
+                        boxHeight: 8,
+                        padding: 6,
+                        font: {
+                            size: 10
+                        }
+                    }
                 },
                 datalabels: {
                     display: true,
@@ -2460,11 +2487,12 @@ function crearGraficaBarrasMapa() {
                     anchor: 'end',
                     align: 'top',
                     color: '#000',
-                    font: { weight: 'bold', size: 14 }
+                    font: { weight: 'bold', size: 17 }
                 }
             },
             scales: {
                 x: {
+                    stacked: false,
                     ticks: {
                         autoSkip: false,
                         maxRotation: 45,
@@ -2472,12 +2500,13 @@ function crearGraficaBarrasMapa() {
                     }
                 },
                 y: {
+                    stacked: false,
                     beginAtZero: true,
-                    ticks: {
-                        stepSize: 1
-                    }
+                    display: false // Ocultar eje Y según preferencia del usuario
                 }
             }
         }
     });
+    
+    console.log('✓ Gráfica de barras (Enero) creada para el mapa');
 }
