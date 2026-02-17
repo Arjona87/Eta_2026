@@ -2468,16 +2468,7 @@ async function crearGraficaBarrasMapaAcumulado() {
                     font: { size: 16, weight: 'bold' }
                 },
                 legend: {
-                    display: true,
-                    position: 'bottom',
-                    labels: {
-                        boxWidth: 12,
-                        boxHeight: 8,
-                        padding: 6,
-                        font: {
-                            size: 10
-                        }
-                    }
+                    display: false  // Leyenda oculta
                 },
                 datalabels: {
                     display: true,
