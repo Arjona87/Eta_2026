@@ -386,10 +386,6 @@
                         </div>
                     </div>
                     
-                    <!-- Gráfica de Barras Apiladas (Acumulado 2026) -->
-                    <div style="margin-top: 30px; padding: 20px; background: white;">
-                        <canvas id="graficaBarrasMapaAcumulado" width="800" height="400"></canvas>
-                    </div>
 
                 </div>
                 
@@ -402,6 +398,12 @@
                         <p><strong>Víctimas:</strong> <span id="popupVictimas"></span></p>
                      </div>
                 </div>
+                
+                <!-- Gráfica de Barras (Acumulado 2026) - DEBAJO DEL MAPA -->
+                <div style="margin-top: 30px; padding: 20px; background: white; width: 100%;">
+                    <canvas id="graficaBarrasMapaAcumulado" width="1000" height="400"></canvas>
+                </div>
+                
                 <div class="map-source" style="text-align: center; margin-top: 15px; padding: 10px; font-size: 0.9em; color: #666;">
                     <em>Fuente: SESNSP (reporte diario de homicidios) <a href="http://www.informeseguridad.cns.gob.mx/" target="_blank" style="color: #5e72e4;">http://www.informeseguridad.cns.gob.mx/</a></em>
                 </div>
